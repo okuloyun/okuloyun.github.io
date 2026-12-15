@@ -1,0 +1,537 @@
+<title>Neon oyun portalı</title>
+<meta name="claude:search" content="İlkokul 1-4. sınıf öğrencileri için karanlık zeminde neon renkli oyun portalı. İlk oyun Kelime Türetmece: ekranda 4, 5, 6 veya 7 harfli bir kelime çıkar, öğrenci kelimenin her harfi için o harfle başlayan kelimeler söyler, süre tutulur, takılınca cevaplar gösterilir. Kelime oyunu, harf oyunu, anagram oyunu olarak da aranabilir.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap">
+<style>
+  /* Düzen: üstte ince marka şeridi, altında ortalanmış tek sütun.
+     Ana ekranda oyun kartları, oyun ekranında büyük harf karoları, süre ve cevap grupları. */
+  :root {
+    --bg: #0a0920;
+    --surface: #13113a;
+    --surface-2: #1c1952;
+    --line: #38337f;
+    --text: #f2f0ff;
+    --muted: #a9a5d9;
+    --ink: #0a0920;
+
+    --cyan: #25f4ff;
+    --lime: #b6ff3c;
+    --pink: #ff3fa8;
+    --yellow: #ffe94d;
+    --violet: #b072ff;
+    --orange: #ff9a3d;
+
+    --font-display: 'Fredoka', 'Baloo 2', 'Trebuchet MS', ui-rounded, system-ui, sans-serif;
+    --font-body: 'Nunito', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color-scheme: dark;
+  }
+
+  /* Her renk bir --c (renk) ve --g (parıltı) çifti taşır. Renk, harf sayısını anlatır. */
+  .c-cyan   { --c: var(--cyan);   --g: rgba(37, 244, 255, .50); }
+  .c-lime   { --c: var(--lime);   --g: rgba(182, 255, 60, .45); }
+  .c-pink   { --c: var(--pink);   --g: rgba(255, 63, 168, .50); }
+  .c-yellow { --c: var(--yellow); --g: rgba(255, 233, 77, .45); }
+  .c-violet { --c: var(--violet); --g: rgba(176, 114, 255, .50); }
+  .c-orange { --c: var(--orange); --g: rgba(255, 154, 61, .50); }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 1.125rem;
+    line-height: 1.5;
+    padding-block: 1.25rem 3rem;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(42rem 26rem at 8% -6%, rgba(176, 114, 255, .22), transparent 65%),
+      radial-gradient(38rem 24rem at 100% 4%, rgba(37, 244, 255, .12), transparent 65%),
+      radial-gradient(36rem 22rem at 50% 108%, rgba(255, 63, 168, .14), transparent 65%);
+  }
+
+  .shell { max-width: 60rem; margin-inline: auto; }
+
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 600; margin: 0; text-wrap: balance; }
+  p { margin: 0; }
+
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid #fff; outline-offset: 3px; border-radius: .4rem; }
+
+  /* Marka şeridi */
+  .top { display: flex; align-items: center; justify-content: space-between; padding-bottom: 1.25rem; }
+  .brand { display: inline-flex; align-items: center; gap: .65rem; text-decoration: none; font-family: var(--font-display); font-weight: 600; font-size: 1.15rem; }
+  .brand b { color: var(--cyan); font-weight: 700; text-shadow: 0 0 .5em rgba(37, 244, 255, .7); }
+  .brand-mark {
+    width: 1.5rem; height: 1.5rem; border-radius: 50%;
+    border: 3px solid var(--pink);
+    box-shadow: 0 0 .8rem rgba(255, 63, 168, .8), inset 0 0 .6rem rgba(255, 63, 168, .6);
+  }
+
+  /* Ana ekran */
+  .hero { padding-block: 1.5rem 2rem; display: grid; gap: .75rem; }
+  .hero h1 {
+    font-size: clamp(2.1rem, 7.5vw, 3.5rem);
+    line-height: 1.08;
+    font-weight: 700;
+    text-shadow: 0 0 .6em rgba(176, 114, 255, .65);
+  }
+  .lede { color: var(--muted); font-size: 1.2rem; max-width: 36rem; }
+
+  .cards {
+    list-style: none; margin: 0; padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+    gap: 1.25rem;
+  }
+  .cards > li { display: flex; }
+  .card {
+    flex: 1;
+    display: flex; flex-direction: column; gap: .85rem;
+    padding: 1.4rem;
+    border-radius: 1.4rem;
+    border: 2px solid var(--c);
+    background: linear-gradient(180deg, var(--surface-2), var(--surface));
+    box-shadow: 0 0 1.6rem var(--g), inset 0 0 1.4rem rgba(255, 255, 255, .03);
+    text-decoration: none;
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  a.card:hover { transform: translateY(-3px); box-shadow: 0 0 2.4rem var(--g), inset 0 0 1.4rem rgba(255, 255, 255, .04); }
+  .card h2 { font-size: 1.7rem; line-height: 1.15; }
+  .card p { color: var(--muted); }
+  .card-tiles { display: flex; gap: .4rem; flex-wrap: wrap; }
+  .mini {
+    width: 2.6rem; height: 2.6rem; display: grid; place-items: center;
+    border-radius: .65rem; border: 2px solid var(--c);
+    background: var(--surface);
+    box-shadow: 0 0 .7rem var(--g);
+    font-family: var(--font-display); font-weight: 700; font-size: 1.35rem; color: #fff;
+    text-shadow: 0 0 .25em var(--c), 0 0 .7em var(--c);
+  }
+  .tags { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: auto; padding-top: .25rem; }
+  .tag {
+    font-size: .85rem; font-weight: 800; padding: .2rem .7rem; border-radius: 999px;
+    border: 1.5px solid var(--line); color: var(--text); background: rgba(255, 255, 255, .03);
+  }
+  .card-cta {
+    align-self: flex-start;
+    font-family: var(--font-display); font-weight: 600; font-size: 1.05rem;
+    padding: .55rem 1.3rem; border-radius: 999px;
+    background: var(--c); color: var(--ink);
+    box-shadow: 0 0 1.1rem var(--g);
+  }
+  .card.soon {
+    border: 2px dashed var(--line); background: transparent; box-shadow: none; justify-content: center; text-align: center;
+    color: var(--muted);
+  }
+  .card.soon h2 { color: var(--text); }
+  .foot { margin-top: 2rem; color: var(--muted); font-size: .95rem; }
+
+  /* Oyun ekranı */
+  .game { display: grid; gap: 1.5rem; justify-items: center; text-align: center; }
+  .back {
+    justify-self: start;
+    display: inline-flex; align-items: center; gap: .4rem;
+    padding: .4rem 1rem; border-radius: 999px;
+    border: 2px solid var(--line); color: var(--muted); text-decoration: none; font-weight: 800; font-size: .95rem;
+  }
+  .back:hover { color: var(--text); border-color: var(--violet); }
+  .game-title {
+    font-size: clamp(1.9rem, 6vw, 2.8rem); font-weight: 700; line-height: 1.1;
+    text-shadow: 0 0 .55em rgba(255, 63, 168, .7);
+  }
+
+  .len-grid {
+    width: 100%; max-width: 40rem;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .85rem;
+  }
+  .len {
+    appearance: none; font: inherit; cursor: pointer;
+    display: grid; place-items: center; gap: .15rem;
+    padding: 1.2rem .5rem;
+    border-radius: 1.2rem; border: 2px solid var(--c);
+    background: linear-gradient(180deg, var(--surface-2), var(--surface));
+    color: var(--text);
+    box-shadow: 0 0 1.2rem var(--g);
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .len:hover { transform: translateY(-3px); box-shadow: 0 0 2rem var(--g); }
+  .len-n {
+    font-family: var(--font-display); font-weight: 700; line-height: 1;
+    font-size: clamp(2.6rem, 11vw, 3.8rem); color: #fff;
+    text-shadow: 0 0 .2em var(--c), 0 0 .6em var(--c);
+  }
+  .len-t { color: var(--muted); font-weight: 800; font-size: .95rem; }
+
+  .how {
+    max-width: 30rem; margin: 0; padding-left: 1.4rem; text-align: left; color: var(--muted);
+    display: grid; gap: .4rem;
+  }
+  .how li::marker { color: var(--cyan); font-weight: 800; }
+
+  .tiles {
+    --n: 5;
+    width: 100%; max-width: calc(var(--n) * 5.5rem);
+    display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: .5rem;
+    container-type: inline-size;
+  }
+  .tiles.small { max-width: calc(var(--n) * 4rem); }
+  .tile {
+    aspect-ratio: 1;
+    display: grid; place-items: center;
+    border-radius: .9rem; border: 2px solid var(--c);
+    background: linear-gradient(180deg, var(--surface-2), var(--surface));
+    box-shadow: 0 0 1rem var(--g), inset 0 0 .9rem rgba(255, 255, 255, .04);
+    font-family: var(--font-display); font-weight: 700; color: #fff;
+    font-size: calc(100cqw / var(--n) * .5);
+    text-shadow: 0 0 .15em var(--c), 0 0 .45em var(--c), 0 0 .9em var(--c);
+    animation: pop .45s cubic-bezier(.2, .9, .3, 1.25) backwards;
+    animation-delay: calc(var(--i, 0) * 55ms);
+  }
+  .tiles.small .tile { animation: none; }
+  @keyframes pop { from { opacity: 0; transform: scale(.6) translateY(.5rem); } }
+
+  .prompt { font-size: 1.3rem; font-weight: 800; }
+
+  .timer { display: grid; justify-items: center; gap: .1rem; }
+  .timer-label { font-size: .8rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .timer-value {
+    font-family: var(--font-display); font-weight: 600; line-height: 1;
+    font-size: clamp(3.2rem, 15vw, 5.5rem);
+    font-variant-numeric: tabular-nums;
+    color: var(--cyan);
+    text-shadow: 0 0 .22em rgba(37, 244, 255, .75), 0 0 .8em rgba(37, 244, 255, .35);
+  }
+  .timer.stopped .timer-value { color: #fff; text-shadow: 0 0 .22em rgba(255, 255, 255, .55), 0 0 .8em rgba(176, 114, 255, .55); }
+
+  .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; }
+  .btn {
+    appearance: none; font-family: var(--font-display); font-weight: 600; font-size: 1.1rem; cursor: pointer;
+    min-height: 3.1rem; padding: .7rem 1.5rem; border-radius: 999px;
+    border: 2px solid var(--c); background: transparent; color: var(--c);
+    transition: box-shadow .15s ease, transform .1s ease, background-color .15s ease;
+  }
+  .btn:hover { box-shadow: 0 0 1.2rem var(--g); background: rgba(255, 255, 255, .05); }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary { background: var(--c); color: var(--ink); box-shadow: 0 0 1.2rem var(--g); }
+  .btn.primary:hover { background: var(--c); box-shadow: 0 0 2rem var(--g); }
+  .btn.sm { min-height: 2.5rem; padding: .35rem 1.1rem; font-size: .98rem; }
+
+  .results { width: 100%; display: grid; gap: 1.25rem; justify-items: center; }
+  .results h2 { font-size: clamp(1.4rem, 4.5vw, 1.9rem); }
+  .count { color: var(--muted); font-weight: 800; }
+  .answers { width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 1rem; text-align: left; }
+  .sec {
+    display: flex; flex-direction: column; align-items: flex-start; gap: .85rem;
+    padding: 1rem; border-radius: 1.1rem;
+    border: 2px solid var(--c);
+    background: linear-gradient(180deg, var(--surface-2), var(--surface));
+    box-shadow: 0 0 1.2rem var(--g);
+  }
+  .sec-head { display: flex; align-items: center; gap: .7rem; }
+  .sec-head h3 { font-size: 1.05rem; color: var(--text); }
+  .chips { display: flex; flex-wrap: wrap; gap: .55rem; }
+  .chip {
+    padding: .3rem .95rem; border-radius: 999px;
+    border: 2px solid var(--c); background: rgba(255, 255, 255, .03);
+    color: var(--text); font-weight: 800; font-size: 1.1rem;
+    animation: fade .35s ease backwards;
+    animation-delay: calc(var(--i, 0) * 25ms);
+  }
+  @keyframes fade { from { opacity: 0; transform: translateY(.35rem); } }
+  .note { color: var(--muted); font-size: .98rem; max-width: 34rem; }
+
+  @media (max-width: 30rem) {
+    .len-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+
+<div class="shell">
+  <header class="top">
+    <a class="brand" href="#" aria-label="Ana sayfa">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span><b>neon</b> oyun portalı</span>
+    </a>
+  </header>
+  <main id="app"></main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  try { document.documentElement.lang = 'tr'; } catch (e) {}
+
+  /* ---------- Veri: kelime listesi (ilkokul düzeyi) ---------- */
+  var DICT = "abi abla acı aç açı açık ad ada adım adres ağ ağaç ağır ağız ağla ağustos aile ak akıl akıllı akşam al alan alet alev alın alkış alt altı altın altmış amca an ana anahtar anıt anla anlam anlat anne ara araba araç aralık arı arka arkadaş armut arpa artı asker aslan asma aşçı aşı at ata ateş atkı atom av avcı avlu avuç avukat ay ayak ayakkabı ayı aylık ayna ayran ayrı ayva az baba baca bacak bağ bahar bahçe bak bakkal bal bale balık balina balkon balo balon balta bank banka bant banyo bardak bas basket baş baykuş bayrak bebek beden bekle bel berber bere beş beyaz beyin bez bezelye bıçak bıyık biber bil bilek bilezik bilgi bilgisayar bilim bilmece bilye bin bina bir bisiklet boğa bol bone boru boş bot boy boya boyama boynuz boyun böcek böl bölge bölme börek bugün bul bulgur bulut burun buz büro büyü büyük cadde cam cami can canlı ceket cep cesur cetvel cevap ceviz ceylan cisim civciv cuma cumartesi cüce cümle cüzdan çaba çalı çalış çam çamur çan çanak çanta çarşı çatal çatı çay çek çekiç çene çeşit çeyrek çık çınar çırak çiçek çift çiftçi çiftlik çikolata çilek çim çimen çivi çiz çizgi çizme çoban çocuk çorap çorba çöl çöp çubuk çukur çuval dağ dağıt daire dakika dal dalga dam dama dans dar davul dayı dede defter demet demir demlik deniz dere deri derin dev deve dış dil dilek dilim dinle dip diş dişi diz doğa doğru doğu doksan doktor dokuz dolap dolu domates dondurma dost dosya dört dua dudak durak duş dut duvar duyu düdük düğme düğün dün dünya düş düşün düz düzen ebe eğitim eğlence ek ekim ekin ekip ekmek ekran eksi ekşi el elbise eldiven elek elektrik elli elma elmas emek en enerji er erik erkek eski eş eşek eşik eşit eşya et etek ev evren eylül fabrika fare fark fasulye fener fırça fırın fırıncı fırtına fıstık fidan fikir fil film fincan fiyat flüt forma fotoğraf futbol gaga gaz gazete gece gel gelecek gelin gemi genç geniş geri geyik gez gezegen gezi gir git gitar gol gök gökkuşağı gökyüzü göl gölge gömlek gör görev göz gözlük gram güç gül gümüş gün gündüz güneş güreş güven güz güzel haber hafif hafta hakem hala halı hamur harf harita hasta hastane hata hava havlu havuç hayal hayat hazır haziran hece hemşire hesap hız hızlı hikaye hindi hoca horoz hoş hurma ılık ılıman ırmak ısı ısıtıcı ıslak ıslık ıspanak ıssız ışık ışın iç iğne iki ikiz il ilaç ilçe ilgi ilk ilkbahar imza in ince incir inek insan ip ipek iplik iri isim iskele iş işaret işçi itfaiye iyi iyilik iz izci izin izle kabak kabuk kaç kadın kafa kağıt kahvaltı kahve kal kale kalem kalın kalk kalp kamera kamp kamyon kan kanal kanat kanepe kanguru kap kapak kapat kapı kaplan kaplumbağa kaptan kar kara kardeş kare karga karın karınca karne karpuz kart kartal kas kasa kasap kase kasım kaş kaşık kat kavun kaya kayak kayık kaz kazak kazan keçi kedi kek kelebek kelime keman kemer kemik kenar kent kepçe kes kesir kır kırk kırmızı kısa kış kıta kız kibar kilim kilit kilo kiraz kirli kirpi kirpik kitap koku kol kolay koltuk kolye komik komşu korku koşu kot kova koyu koyun köfte kök köpek köprü köşe köy kral kukla kulak kule kum kumaş kumbara kumru kumsal kupa kur kural kurbağa kurt kuru kuruş kuş kutu kuyruk kuyu kuzen kuzey kuzu küçük kül küme küp küre kürek kütüphane küvet lacivert lahana lale lamba lastik lavabo leke leylek liman limon lira lise liste litre lokma lokum maç mağaza makarna makas makine mal mama manav mandal mandalina mantar mantı market mart marul masa masal mavi mayıs maymun mektup melek merak merdiven metre mevsim meyve mısır mide mimar minik mola mont mor motor mucit mum musluk mutfak mutlu muz müzik nane nar nehir nem nemli nesne neşe neşeli nine nisan nohut nokta not nota nöbet numara ocak oda odun ofis ok oksijen oku okul okuma okyanus olgun omuz on ordu orman ot otel otobüs otur otuz ova oyna oyun oyuncak oyuncu ödev ödül öfke öğle öğren öğrenci öğret öğretmen öküz ölçü ön öp ördek örgü örnek örtü örümcek öykü öz özel özür pamuk panda pantolon papağan papatya para park parmak pas pasta pastane patates paten pati patlıcan pay pazar peçete pembe pencere penguen perde peri peynir pınar pırasa pide pil pilav pilot pirinç piyano pizza plaj plan polis portakal posta puan pul radyo raf rahat rakam rakip ray reçel rehber renk resim ressam restoran robot roket roman rüya rüzgar saat sabah sabun saç sağ sağlam sağlık saha sakal sakız sakin saksı sal salata salça salı salıncak salon sanat sandalye sandık saniye sap sar saray sarı sat satıcı satranç sayfa sayı saz sebze sekiz seksen sel sene sepet sera serçe serin sert ses sessiz sevgi sevinç sıcak sıfır sınav sınıf sınır sıra sırt sihir sil silgi simit sincap sinek sinema siren sirk sis siyah soba sofra soğan soğuk sokak sol solucan son sor soru soy söyle spor sporcu su sulu sus süpürge sür sürahi süre sürü süs süt şair şampiyon şapka şarkı şeftali şehir şeker şekil şiir şimşek şirin şişe şoför şubat tabak tablo taç tahta tak takı takım taksi takvim tam tamirci tane tarak tarih tarla taş taşı tat tatil tatlı tava tavan tavşan tavuk tay taze tebeşir tek teker tekne tel telefon televizyon temiz temmuz tencere tepe tepsi terlik terzi teyze tır tırnak tırtıl tilki timsah tiyatro tohum tok top topla toplam toprak topuk tren tuğla turna turp turşu turta turuncu tut tuz tuzlu tünel tür tüy ucuz uç uçak uçurtma uçurum ufuk ulaşım umut un usta uyan uyarı uygun uyku uyu uzak uzay uzun ücret üç üçgen ülke ümit ünlem ünlü ünsüz üretim ürkek ürün üst ütü üzgün üzüm vadi vagon vakit vapur vatan vazo veli ver vida vişne vitrin vur vücut yağ yağış yağmur yaka yakın yalan yan yanak yanlış yap yapboz yaprak yara yarasa yardım yarım yarın yarış yastık yaş yaşlı yat yatak yavaş yavru yay yaz yazar yazı ye yedi yelek yem yemek yeni yer yeşil yetmiş yık yıka yıl yılan yıldız yirmi yoğurt yok yol yolcu yorgan yorgun yulaf yum yumruk yumurta yumuşak yunus yurt yut yuva yük yün yürek yürü yüz yüzme yüzük zafer zaman zambak zar zarar zarf zebra zeka zeki zemin zengin zeytin zıpla zıt zil zirve zor zürafa".split(' ');
+  var SOURCES = {"4":["elma","kale","kara","kule","kedi","tane","para","kapı","masa","bere","nane","okul","oyun","uçak","ayak","ayna","anne","baba","abla","arka","boru","boya","dede","dere","deve","erik","fare","gece","hava","kuzu","kaya","keçi","kuru","kutu","lale","leke","lira","mavi","nota","odun","ocak","ödev","park","renk","saat","sarı","sayı","sıra","soba","soru","süre","tava","tepe","uzak","uzun","yaka","yuva","yurt","zeka","halı","atkı","mont","pati","peri","yedi","altı","ekim","cuma","salı","hala","dayı","amca","gemi","kasa","kilo","kase","pide","gaga","kafa","sera","sene","alet","takı","elek","ekin","ipek","geri","gezi","hata","lise","otel","plan","saha"],"5":["kalem","kitap","silgi","çanta","balık","araba","masal","bahçe","çiçek","ördek","tavuk","deniz","güneş","bulut","kirpi","karga","makas","tahta","çorap","kaşık","tabak","limon","kiraz","armut","balon","bebek","beyaz","bıçak","böcek","börek","ceviz","çilek","çorba","dalga","demir","dilek","dilim","dolap","durak","duvar","ekmek","fırça","hafta","hasta","kanat","kasap","kazak","kemer","keman","kilit","koyun","köpek","köprü","kumaş","kulak","kürek","lamba","melek","meyve","mutlu","müzik","nehir","orman","pamuk","pasta","pazar","pembe","perde","pilav","polis","posta","radyo","resim","roket","sabah","sabun","sakız","salon","saksı","sanat","saray","sayfa","sebze","sepet","sevgi","sıcak","sınav","sinek","simit","sofra","sokak","şapka","şarkı","şehir","şeker","tablo","tarak","tarla","tatil","tatlı","tavan","teker","tepsi","tilki","vapur","yalan","yanak","yarım","yarın","yatak","yazar","yelek","yemek","yeşil","yılan","yüzük","yürek","zaman","cadde","banyo","gitar","davul","motor","taksi","teyze","kuzen","insan","erkek","büyük","küçük","güzel","temiz","siyah","kahve","altın","sekiz","dokuz","horoz","geyik","panda","zebra","kavun","incir","biber","kabak","marul","nohut","köfte","çatal","burun","boyun","karın","dudak","cümle","akşam","bugün","çimen","söyle","dinle","şekil","daire","çizgi","fiyat","asker","pilot","terzi","manav","şoför","mimar","havlu","paten","robot","ceket","kolye","çizme","bilgi","tarih","tohum","nokta","bahar","demet","karne","kenar","elmas","sakal","takım","kalın","kilim","siren","kayık","kural","alkış","serin","sakin","hamur","hayal","çamur","çubuk","çeşit","derin","roman","hazır","korku","çoban","dosya","düzen","görev"],"6":["bardak","bayrak","defter","doktor","elbise","gazete","gözlük","kardeş","kaplan","karpuz","koltuk","makine","maymun","mektup","mevsim","mutfak","otobüs","salata","sandık","sevinç","sinema","şimşek","takvim","tavşan","toprak","yaprak","yastık","yorgan","zeytin","zengin","zürafa","balina","kuyruk","pırasa","rüzgar","balkon","futbol","lastik","mandal","oyuncu","gömlek","terlik","cüzdan","cetvel","harita","kamera","piyano","kamyon","peynir","pirinç","bulgur","lahana","fincan","sürahi","timsah","kartal","baykuş","leylek","boynuz","sincap","ceylan","yarasa","kelime","dakika","saniye","gündüz","temmuz","aralık","market","çiftçi","berber","bakkal","avukat","ressam","sporcu","kaptan","kanepe","lavabo","musluk","demlik","basket","yapboz","boyama","parmak","kirpik","mantar","peçete","sessiz","yorgun","işaret","tırnak","yumruk","kumsal"],"7":["kelebek","makarna","arkadaş","pencere","karınca","papatya","patates","yumurta","yumuşak","uçurtma","okyanus","oyuncak","eldiven","tebeşir","telefon","gezegen","bilezik","şeftali","domates","ıspanak","fasulye","bezelye","tencere","penguen","kanguru","örümcek","solucan","haziran","hastane","hemşire","itfaiye","tamirci","satranç","bilmece","süpürge","tiyatro","gökyüzü","kumbara","çiftlik"]};
+
+  /* Harf sayısına göre renk: hem seçim düğmelerinde hem cevap gruplarında aynı. */
+  var COLORS = { 2: 'violet', 3: 'cyan', 4: 'lime', 5: 'pink', 6: 'yellow', 7: 'orange' };
+
+  /* Cevap listesinde gösterilecek en kısa kelime uzunluğu. */
+  var MIN_ANSWER = 4;
+
+  /* Her harf için bir seferde gösterilen kelime sayısı. */
+  var PER_PAGE = 6;
+
+  /* ---------- Yardımcılar ---------- */
+  function up(s) { return s.replace(/i/g, 'İ').replace(/ı/g, 'I').toUpperCase(); }
+  function shuffled(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function fmt(ms) {
+    var s = Math.floor(ms / 1000);
+    var m = Math.floor(s / 60);
+    s = s % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function wordsStartingWith(ch, exclude) {
+    return DICT.filter(function (w) { return w.charAt(0) === ch && w.length >= MIN_ANSWER && w !== exclude; });
+  }
+  function chipsHTML(words) {
+    return words.map(function (w, i) { return '<span class="chip" style="--i:' + i + '">' + w + '</span>'; }).join('');
+  }
+  function tilesHTML(letters, n, small) {
+    return '<div class="tiles c-' + COLORS[n] + (small ? ' small' : '') + '" style="--n:' + n + '">' +
+      letters.map(function (ch, i) { return '<span class="tile" style="--i:' + i + '">' + up(ch) + '</span>'; }).join('') +
+      '</div>';
+  }
+
+  /* ---------- Oyun listesi: yeni oyunlar buraya eklenir ---------- */
+  var GAMES = [
+    {
+      id: 'kelime-turetmece',
+      title: 'Kelime Türetmece',
+      blurb: 'Ekrandaki kelimenin her harfi için o harfle başlayan bir kelime bul. Takılırsan cevapları göster.',
+      tags: ['1-4. sınıf', 'Tek kişilik', 'Süre tutar'],
+      preview: 'TÜRET',
+      color: 'pink',
+      mount: mountKelimeTuretmece
+    }
+  ];
+
+  var app = document.getElementById('app');
+  var current = null;
+
+  /* ---------- Ana ekran ---------- */
+  function renderHome() {
+    var palette = ['cyan', 'pink', 'lime', 'yellow', 'violet'];
+    var cards = GAMES.map(function (g) {
+      var mini = Array.from(g.preview).map(function (ch, i) {
+        return '<span class="mini c-' + palette[i % palette.length] + '">' + ch + '</span>';
+      }).join('');
+      return '<li><a class="card c-' + g.color + '" href="#' + g.id + '">' +
+        '<div class="card-tiles" aria-hidden="true">' + mini + '</div>' +
+        '<h2>' + g.title + '</h2>' +
+        '<p>' + g.blurb + '</p>' +
+        '<div class="tags">' + g.tags.map(function (t) { return '<span class="tag">' + t + '</span>'; }).join('') + '</div>' +
+        '<span class="card-cta">Oyna</span>' +
+        '</a></li>';
+    }).join('');
+    app.innerHTML =
+      '<section class="hero">' +
+        '<h1>Bir oyun seç, başlayalım!</h1>' +
+        '<p class="lede">Harflerle ve kelimelerle oynanan küçük oyunlar. Yeni oyunlar buraya eklenecek.</p>' +
+      '</section>' +
+      '<ul class="cards">' + cards +
+        '<li><div class="card soon"><h2>Yeni oyun yakında</h2><p>Sıradaki oyun hazır olunca burada görünecek.</p></div></li>' +
+      '</ul>' +
+      '<p class="foot">Oyunlardaki kelimeler 1-4. sınıf düzeyine uygun, bilinen kelimelerden seçildi.</p>';
+  }
+
+  /* ---------- Oyun: Kelime Türetmece ---------- */
+  function mountKelimeTuretmece(root) {
+    var phase = 'choose', n = 0, word = '', letters = [];
+    var t0 = 0, finalMs = 0, timerId = 0, lastWord = '';
+    var bags = {};
+
+    function draw(len) {
+      var bag = bags[len];
+      if (!bag || !bag.length) {
+        bag = bags[len] = shuffled(SOURCES[len]);
+        if (bag.length > 1 && bag[bag.length - 1] === lastWord) {
+          var t = bag[0]; bag[0] = bag[bag.length - 1]; bag[bag.length - 1] = t;
+        }
+      }
+      lastWord = bag.pop();
+      return lastWord;
+    }
+
+    function stopTimer() { if (timerId) { clearInterval(timerId); timerId = 0; } }
+    function tick() {
+      var el = root.querySelector('#timer-value');
+      if (el) el.textContent = fmt(performance.now() - t0);
+    }
+    function startTimer() {
+      stopTimer();
+      t0 = performance.now();
+      timerId = setInterval(tick, 250);
+    }
+
+    function frame(inner) {
+      root.innerHTML =
+        '<div class="game">' +
+          '<a class="back" href="#"><span aria-hidden="true">←</span> Oyunlar</a>' +
+          '<h1 class="game-title">Kelime Türetmece</h1>' +
+          inner +
+        '</div>';
+      var f = root.querySelector('[data-focus]');
+      if (f) { try { f.focus({ preventScroll: true }); } catch (e) {} }
+    }
+
+    function renderChoose() {
+      var btns = [4, 5, 6, 7].map(function (k, i) {
+        return '<button class="len c-' + COLORS[k] + '" data-action="start" data-n="' + k + '"' + (i === 0 ? ' data-focus' : '') + '>' +
+          '<span class="len-n">' + k + '</span><span class="len-t">harfli</span></button>';
+      }).join('');
+      frame(
+        '<p class="prompt">Kaç harfli kelime istiyorsun?</p>' +
+        '<div class="len-grid">' + btns + '</div>' +
+        '<ol class="how">' +
+          '<li>Ekranda bir kelime belirir ve süre başlar.</li>' +
+          '<li>Kelimenin her harfi için o harfle başlayan bir kelime söyle. Örneğin DEMİR için D harfine DEDE, E harfine ERİK diyebilirsin.</li>' +
+          '<li>Takılınca Cevapları göster düğmesine bas. Süre durur ve her harf için örnek kelimeler çıkar.</li>' +
+        '</ol>'
+      );
+    }
+
+    function renderPlay() {
+      frame(
+        tilesHTML(letters, n, false) +
+        '<p class="prompt">Her harfle başlayan bir kelime söyle!</p>' +
+        '<div class="timer" role="timer"><span class="timer-label">Süre</span><span class="timer-value" id="timer-value">00:00</span></div>' +
+        '<div class="actions">' +
+          '<button class="btn c-violet" data-action="next">Yeni kelime</button>' +
+          '<button class="btn primary c-pink" data-action="reveal" data-focus>Cevapları göster</button>' +
+        '</div>'
+      );
+    }
+
+    function renderDone() {
+      preparePools();
+      var palette = ['cyan', 'pink', 'lime', 'yellow', 'violet', 'orange'];
+      var secs = Array.from(word).map(function (ch, i) {
+        var color = palette[i % palette.length];
+        var words = take(ch, PER_PAGE);
+        return '<section class="sec c-' + color + '" data-sec="' + i + '" data-letter="' + ch + '">' +
+          '<div class="sec-head"><span class="mini">' + up(ch) + '</span><h3>' + up(ch) + ' ile başlayan kelimeler</h3></div>' +
+          '<div class="chips">' + chipsHTML(words) + '</div>' +
+          '<button class="btn sm c-' + color + '" data-action="more" data-i="' + i + '"' + (left(ch) ? '' : ' hidden') + '>Daha fazla</button>' +
+          '</section>';
+      }).join('');
+      var body =
+        '<h2>Her harfle başlayan kelimeler</h2>' +
+        '<div class="answers">' + secs + '</div>' +
+        '<p class="note">Burada 4 harfli ve daha uzun örnek kelimeler gösteriliyor. Daha fazla düğmesiyle yeni örnekler görebilirsin. Listede olmayan ama doğru olan başka kelimeler de olabilir.</p>';
+      frame(
+        tilesHTML(Array.from(word), n, true) +
+        '<div class="timer stopped"><span class="timer-label">Süren</span><span class="timer-value">' + fmt(finalMs) + '</span></div>' +
+        '<div class="actions">' +
+          '<button class="btn primary c-lime" data-action="next" data-focus>Yeni kelime</button>' +
+          '<button class="btn c-violet" data-action="change">Harf sayısını değiştir</button>' +
+        '</div>' +
+        '<section class="results">' + body + '</section>'
+      );
+    }
+
+    function newWord() {
+      word = draw(n);
+      letters = Array.from(word);
+      phase = 'play';
+      renderPlay();
+      startTimer();
+    }
+
+    /* Her harf için o harfle başlayan kelimeler karıştırılıp sırayla gösterilir.
+       Aynı harf iki kez geçiyorsa (KELEBEK'te E) iki bölüm aynı listeden sırayla alır,
+       böylece aynı kelime iki yerde çıkmaz. */
+    var pools = {}, cursor = {};
+    function preparePools() {
+      pools = {}; cursor = {};
+      Array.from(word).forEach(function (ch) {
+        if (pools[ch]) return;
+        pools[ch] = shuffled(wordsStartingWith(ch, word));
+        cursor[ch] = 0;
+      });
+    }
+    function take(ch, k) {
+      var out = pools[ch].slice(cursor[ch], cursor[ch] + k);
+      cursor[ch] += out.length;
+      return out;
+    }
+    function left(ch) { return pools[ch].length - cursor[ch]; }
+
+    function more(i) {
+      var sec = root.querySelector('[data-sec="' + i + '"]');
+      if (!sec) return;
+      var ch = sec.getAttribute('data-letter');
+      var chips = sec.querySelector('.chips');
+      if (chips) chips.insertAdjacentHTML('beforeend', chipsHTML(take(ch, PER_PAGE)));
+      if (!left(ch)) {
+        Array.prototype.forEach.call(root.querySelectorAll('[data-letter="' + ch + '"] [data-action="more"]'), function (btn) { btn.hidden = true; });
+      }
+    }
+
+    function reveal() {
+      finalMs = performance.now() - t0;
+      stopTimer();
+      phase = 'done';
+      renderDone();
+    }
+
+    function onClick(e) {
+      var b = e.target.closest('[data-action]');
+      if (!b || !root.contains(b)) return;
+      var a = b.getAttribute('data-action');
+      if (a === 'start') { n = parseInt(b.getAttribute('data-n'), 10); newWord(); }
+      else if (a === 'next') { newWord(); }
+      else if (a === 'more') { more(parseInt(b.getAttribute('data-i'), 10)); }
+      else if (a === 'reveal') { reveal(); }
+      else if (a === 'change') { phase = 'choose'; renderChoose(); }
+    }
+
+    root.addEventListener('click', onClick);
+    renderChoose();
+
+    return {
+      destroy: function () {
+        stopTimer();
+        root.removeEventListener('click', onClick);
+        root.innerHTML = '';
+      }
+    };
+  }
+
+  /* ---------- Yönlendirme: #oyun-adi ---------- */
+  function route() {
+    var id = location.hash.replace('#', '');
+    var game = GAMES.filter(function (g) { return g.id === id; })[0];
+    if (current) { current.destroy(); current = null; }
+    app.innerHTML = '';
+    if (game) { current = game.mount(app); } else { renderHome(); }
+    try { window.scrollTo(0, 0); } catch (e) {}
+  }
+  window.addEventListener('hashchange', route);
+  route();
+})();
+</script>

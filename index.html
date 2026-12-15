@@ -1,5 +1,5 @@
 <title>Neon oyun portalı</title>
-<meta name="claude:search" content="İlkokul 1-4. sınıf öğrencileri için karanlık zeminde neon renkli oyun portalı. İlk oyun Kelime Türetmece: ekranda 4, 5, 6 veya 7 harfli bir kelime çıkar, öğrenci kelimenin her harfi için o harfle başlayan kelimeler söyler, süre tutulur, takılınca cevaplar gösterilir. Kelime oyunu, harf oyunu, anagram oyunu olarak da aranabilir.">
+<meta name="claude:search" content="İlkokul 1-4. sınıf öğrencileri için karanlık zeminde neon renkli oyun portalı. İlk oyun Kelime Türetmece: ekranda 4, 5, 6 veya 7 harfli bir kelime çıkar, öğrenci kelimenin her harfi için o harfle başlayan kelimeler söyler, süre tutulur, takılınca cevaplar gösterilir. İkinci oyun Zıt Anlam Yarışı: kelimenin zıt anlamlısını üç seçenekten bulma, 1-3 dakikalık süre, tek veya iki kişilik yarış. Kelime oyunu, harf oyunu, zıt anlamlılar testi olarak da aranabilir.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,6 +15,8 @@
     --text: #f2f0ff;
     --muted: #a9a5d9;
     --ink: #0a0920;
+    --good: #3dff9a;
+    --bad: #ff5470;
 
     --cyan: #25f4ff;
     --lime: #b6ff3c;
@@ -253,6 +255,116 @@
   @keyframes fade { from { opacity: 0; transform: translateY(.35rem); } }
   .note { color: var(--muted); font-size: .98rem; max-width: 34rem; }
 
+  /* Zıt Anlam Yarışı */
+  .field { display: grid; gap: .8rem; justify-items: center; width: 100%; }
+  .seg { width: 100%; max-width: 34rem; display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); gap: .75rem; }
+  .choice {
+    appearance: none; font: inherit; cursor: pointer; touch-action: manipulation;
+    display: grid; place-items: center; gap: .1rem; padding: 1rem .5rem;
+    border-radius: 1.1rem; border: 2px solid var(--line);
+    background: var(--surface); color: var(--text);
+    transition: box-shadow .15s ease, border-color .15s ease;
+  }
+  .choice:hover { border-color: var(--c); }
+  .choice .big-t { font-family: var(--font-display); font-weight: 700; font-size: 1.9rem; line-height: 1.1; }
+  .choice small { color: var(--muted); font-weight: 800; font-size: .92rem; }
+  .choice[aria-pressed="true"] {
+    border-color: var(--c); background: var(--surface-2);
+    box-shadow: 0 0 1.3rem var(--g), inset 0 0 1rem var(--g);
+  }
+  .choice[aria-pressed="true"] .big-t { color: #fff; text-shadow: 0 0 .25em var(--c), 0 0 .7em var(--c); }
+  .btn.big { font-size: 1.4rem; padding: .8rem 3rem; min-height: 3.6rem; }
+
+  .count-big {
+    font-family: var(--font-display); font-weight: 700; line-height: 1; color: #fff;
+    font-size: clamp(6rem, 30vw, 10rem);
+    text-shadow: 0 0 .2em var(--cyan), 0 0 .6em var(--cyan), 0 0 1.2em var(--violet);
+    animation: pop .45s cubic-bezier(.2, .9, .3, 1.25) backwards;
+  }
+
+  .hud { width: 100%; display: grid; gap: .6rem; justify-items: center; }
+  .hud .timer-value { font-size: clamp(2.6rem, 10vw, 4rem); }
+  .bar { width: 100%; max-width: 36rem; height: .7rem; border-radius: 999px; background: var(--surface-2); border: 1.5px solid var(--line); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--cyan), var(--violet)); box-shadow: 0 0 .8rem rgba(37, 244, 255, .6); transition: width .2s linear; }
+  .timer.low .timer-value { color: var(--pink); text-shadow: 0 0 .22em rgba(255, 63, 168, .8), 0 0 .8em rgba(255, 63, 168, .4); }
+  .timer.low ~ .bar i { background: var(--pink); box-shadow: 0 0 .8rem rgba(255, 63, 168, .7); }
+
+  .arena { width: 100%; display: grid; grid-template-columns: repeat(var(--np, 1), minmax(0, 1fr)); gap: clamp(.5rem, 2vw, 1.25rem); text-align: left; }
+  .arena[data-np="1"] { --np: 1; max-width: 36rem; margin-inline: auto; }
+  .arena[data-np="2"] { --np: 2; }
+  .pl {
+    display: grid; gap: .9rem; align-content: start; min-width: 0;
+    padding: clamp(.55rem, 2vw, 1.2rem); border-radius: 1.3rem;
+    border: 2px solid var(--c);
+    background: linear-gradient(180deg, var(--surface-2), var(--surface));
+    box-shadow: 0 0 1.6rem var(--g);
+  }
+  .pl-head { display: flex; justify-content: space-between; align-items: center; gap: .4rem; flex-wrap: wrap; }
+  .pl-name { font-family: var(--font-display); font-weight: 600; font-size: 1.05rem; color: var(--c); text-shadow: 0 0 .6em var(--g); }
+  .pl-score { color: var(--muted); font-weight: 800; font-size: .95rem; }
+  .pl-score b { color: #fff; font-family: var(--font-display); font-size: 1.5rem; font-variant-numeric: tabular-nums; margin-left: .2rem; }
+  .word-card {
+    display: grid; gap: .3rem; place-items: center; align-content: center; text-align: center;
+    padding: 1rem .5rem; min-height: 7.5rem; border-radius: 1rem;
+    background: var(--bg); border: 2px solid var(--line);
+  }
+  .word-hint { color: var(--muted); font-weight: 800; font-size: .85rem; }
+  .word {
+    font-family: var(--font-display); font-weight: 700; line-height: 1.1; color: #fff;
+    font-size: clamp(2.2rem, 8vw, 3.6rem); overflow-wrap: anywhere;
+    text-shadow: 0 0 .2em var(--c), 0 0 .6em var(--c);
+  }
+  .arena[data-np="2"] .word { font-size: clamp(1.3rem, 4.2vw, 2.5rem); }
+  .opts { display: grid; gap: .6rem; }
+  .opt {
+    appearance: none; font: inherit; cursor: pointer; touch-action: manipulation;
+    display: flex; align-items: center; justify-content: center; gap: .55rem; min-width: 0;
+    min-height: 3.4rem; padding: .6rem .8rem; border-radius: .9rem;
+    border: 2px solid var(--c); background: transparent; color: var(--text);
+    font-family: var(--font-display); font-weight: 600; font-size: clamp(1.05rem, 3.4vw, 1.5rem);
+    overflow-wrap: anywhere;
+    transition: box-shadow .12s ease, background-color .12s ease;
+  }
+  .arena[data-np="2"] .opt { font-size: clamp(.95rem, 3.2vw, 1.35rem); padding: .5rem .4rem; }
+  .opt:hover { box-shadow: 0 0 1rem var(--g); background: rgba(255, 255, 255, .05); }
+  .opt.ok { background: var(--good); border-color: var(--good); color: var(--ink); box-shadow: 0 0 1.4rem rgba(61, 255, 154, .7); }
+  .opt.no { background: var(--bad); border-color: var(--bad); color: var(--ink); box-shadow: 0 0 1.4rem rgba(255, 84, 112, .7); }
+  .opt.show { border-color: var(--good); box-shadow: 0 0 1.2rem rgba(61, 255, 154, .6); }
+  .opt.ok::after { content: "✓"; }
+  .opt.no::after { content: "✕"; }
+  .key { display: none; }
+  @media (hover: hover) and (pointer: fine) {
+    .key {
+      display: inline-grid; place-items: center; min-width: 1.6rem; height: 1.6rem; flex: none;
+      border-radius: .4rem; border: 1.5px solid var(--line); color: var(--muted);
+      font-family: var(--font-body); font-size: .8rem; font-weight: 800;
+    }
+    .opt.ok .key, .opt.no .key { color: var(--ink); border-color: var(--ink); }
+  }
+
+  .res-grid { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; }
+  .res {
+    position: relative; display: grid; gap: .6rem; justify-items: center; align-content: start;
+    padding: 1.4rem 1rem 1.2rem; border-radius: 1.3rem; border: 2px solid var(--c);
+    background: linear-gradient(180deg, var(--surface-2), var(--surface));
+    box-shadow: 0 0 1.4rem var(--g);
+  }
+  .res.win { box-shadow: 0 0 2.6rem var(--g), inset 0 0 1.6rem var(--g); }
+  .res h2 { font-size: 1.25rem; color: var(--c); text-shadow: 0 0 .6em var(--g); }
+  .score-big {
+    font-family: var(--font-display); font-weight: 700; line-height: 1; color: #fff;
+    font-size: clamp(4rem, 16vw, 6rem); font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 .2em var(--c), 0 0 .6em var(--c);
+  }
+  .badge {
+    padding: .2rem .9rem; border-radius: 999px; background: var(--c); color: var(--ink);
+    font-family: var(--font-display); font-weight: 700; font-size: .95rem; box-shadow: 0 0 1rem var(--g);
+  }
+  .miss { width: 100%; display: grid; gap: .5rem; justify-items: center; margin-top: .4rem; }
+  .miss h3 { font-size: 1rem; color: var(--muted); }
+  .miss .chips { justify-content: center; }
+  .verdict { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.6rem, 6vw, 2.4rem); color: var(--yellow); text-shadow: 0 0 .5em rgba(255, 233, 77, .6); }
+
   @media (max-width: 30rem) {
     .len-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
@@ -279,6 +391,8 @@
   /* ---------- Veri: kelime listesi (ilkokul düzeyi) ---------- */
   var DICT = "abi abla acı aç açı açık ad ada adım adres ağ ağaç ağır ağız ağla ağustos aile ak akıl akıllı akşam al alan alet alev alın alkış alt altı altın altmış amca an ana anahtar anıt anla anlam anlat anne ara araba araç aralık arı arka arkadaş armut arpa artı asker aslan asma aşçı aşı at ata ateş atkı atom av avcı avlu avuç avukat ay ayak ayakkabı ayı aylık ayna ayran ayrı ayva az baba baca bacak bağ bahar bahçe bak bakkal bal bale balık balina balkon balo balon balta bank banka bant banyo bardak bas basket baş baykuş bayrak bebek beden bekle bel berber bere beş beyaz beyin bez bezelye bıçak bıyık biber bil bilek bilezik bilgi bilgisayar bilim bilmece bilye bin bina bir bisiklet boğa bol bone boru boş bot boy boya boyama boynuz boyun böcek böl bölge bölme börek bugün bul bulgur bulut burun buz büro büyü büyük cadde cam cami can canlı ceket cep cesur cetvel cevap ceviz ceylan cisim civciv cuma cumartesi cüce cümle cüzdan çaba çalı çalış çam çamur çan çanak çanta çarşı çatal çatı çay çek çekiç çene çeşit çeyrek çık çınar çırak çiçek çift çiftçi çiftlik çikolata çilek çim çimen çivi çiz çizgi çizme çoban çocuk çorap çorba çöl çöp çubuk çukur çuval dağ dağıt daire dakika dal dalga dam dama dans dar davul dayı dede defter demet demir demlik deniz dere deri derin dev deve dış dil dilek dilim dinle dip diş dişi diz doğa doğru doğu doksan doktor dokuz dolap dolu domates dondurma dost dosya dört dua dudak durak duş dut duvar duyu düdük düğme düğün dün dünya düş düşün düz düzen ebe eğitim eğlence ek ekim ekin ekip ekmek ekran eksi ekşi el elbise eldiven elek elektrik elli elma elmas emek en enerji er erik erkek eski eş eşek eşik eşit eşya et etek ev evren eylül fabrika fare fark fasulye fener fırça fırın fırıncı fırtına fıstık fidan fikir fil film fincan fiyat flüt forma fotoğraf futbol gaga gaz gazete gece gel gelecek gelin gemi genç geniş geri geyik gez gezegen gezi gir git gitar gol gök gökkuşağı gökyüzü göl gölge gömlek gör görev göz gözlük gram güç gül gümüş gün gündüz güneş güreş güven güz güzel haber hafif hafta hakem hala halı hamur harf harita hasta hastane hata hava havlu havuç hayal hayat hazır haziran hece hemşire hesap hız hızlı hikaye hindi hoca horoz hoş hurma ılık ılıman ırmak ısı ısıtıcı ıslak ıslık ıspanak ıssız ışık ışın iç iğne iki ikiz il ilaç ilçe ilgi ilk ilkbahar imza in ince incir inek insan ip ipek iplik iri isim iskele iş işaret işçi itfaiye iyi iyilik iz izci izin izle kabak kabuk kaç kadın kafa kağıt kahvaltı kahve kal kale kalem kalın kalk kalp kamera kamp kamyon kan kanal kanat kanepe kanguru kap kapak kapat kapı kaplan kaplumbağa kaptan kar kara kardeş kare karga karın karınca karne karpuz kart kartal kas kasa kasap kase kasım kaş kaşık kat kavun kaya kayak kayık kaz kazak kazan keçi kedi kek kelebek kelime keman kemer kemik kenar kent kepçe kes kesir kır kırk kırmızı kısa kış kıta kız kibar kilim kilit kilo kiraz kirli kirpi kirpik kitap koku kol kolay koltuk kolye komik komşu korku koşu kot kova koyu koyun köfte kök köpek köprü köşe köy kral kukla kulak kule kum kumaş kumbara kumru kumsal kupa kur kural kurbağa kurt kuru kuruş kuş kutu kuyruk kuyu kuzen kuzey kuzu küçük kül küme küp küre kürek kütüphane küvet lacivert lahana lale lamba lastik lavabo leke leylek liman limon lira lise liste litre lokma lokum maç mağaza makarna makas makine mal mama manav mandal mandalina mantar mantı market mart marul masa masal mavi mayıs maymun mektup melek merak merdiven metre mevsim meyve mısır mide mimar minik mola mont mor motor mucit mum musluk mutfak mutlu muz müzik nane nar nehir nem nemli nesne neşe neşeli nine nisan nohut nokta not nota nöbet numara ocak oda odun ofis ok oksijen oku okul okuma okyanus olgun omuz on ordu orman ot otel otobüs otur otuz ova oyna oyun oyuncak oyuncu ödev ödül öfke öğle öğren öğrenci öğret öğretmen öküz ölçü ön öp ördek örgü örnek örtü örümcek öykü öz özel özür pamuk panda pantolon papağan papatya para park parmak pas pasta pastane patates paten pati patlıcan pay pazar peçete pembe pencere penguen perde peri peynir pınar pırasa pide pil pilav pilot pirinç piyano pizza plaj plan polis portakal posta puan pul radyo raf rahat rakam rakip ray reçel rehber renk resim ressam restoran robot roket roman rüya rüzgar saat sabah sabun saç sağ sağlam sağlık saha sakal sakız sakin saksı sal salata salça salı salıncak salon sanat sandalye sandık saniye sap sar saray sarı sat satıcı satranç sayfa sayı saz sebze sekiz seksen sel sene sepet sera serçe serin sert ses sessiz sevgi sevinç sıcak sıfır sınav sınıf sınır sıra sırt sihir sil silgi simit sincap sinek sinema siren sirk sis siyah soba sofra soğan soğuk sokak sol solucan son sor soru soy söyle spor sporcu su sulu sus süpürge sür sürahi süre sürü süs süt şair şampiyon şapka şarkı şeftali şehir şeker şekil şiir şimşek şirin şişe şoför şubat tabak tablo taç tahta tak takı takım taksi takvim tam tamirci tane tarak tarih tarla taş taşı tat tatil tatlı tava tavan tavşan tavuk tay taze tebeşir tek teker tekne tel telefon televizyon temiz temmuz tencere tepe tepsi terlik terzi teyze tır tırnak tırtıl tilki timsah tiyatro tohum tok top topla toplam toprak topuk tren tuğla turna turp turşu turta turuncu tut tuz tuzlu tünel tür tüy ucuz uç uçak uçurtma uçurum ufuk ulaşım umut un usta uyan uyarı uygun uyku uyu uzak uzay uzun ücret üç üçgen ülke ümit ünlem ünlü ünsüz üretim ürkek ürün üst ütü üzgün üzüm vadi vagon vakit vapur vatan vazo veli ver vida vişne vitrin vur vücut yağ yağış yağmur yaka yakın yalan yan yanak yanlış yap yapboz yaprak yara yarasa yardım yarım yarın yarış yastık yaş yaşlı yat yatak yavaş yavru yay yaz yazar yazı ye yedi yelek yem yemek yeni yer yeşil yetmiş yık yıka yıl yılan yıldız yirmi yoğurt yok yol yolcu yorgan yorgun yulaf yum yumruk yumurta yumuşak yunus yurt yut yuva yük yün yürek yürü yüz yüzme yüzük zafer zaman zambak zar zarar zarf zebra zeka zeki zemin zengin zeytin zıpla zıt zil zirve zor zürafa".split(' ');
   var SOURCES = {"4":["elma","kale","kara","kule","kedi","tane","para","kapı","masa","bere","nane","okul","oyun","uçak","ayak","ayna","anne","baba","abla","arka","boru","boya","dede","dere","deve","erik","fare","gece","hava","kuzu","kaya","keçi","kuru","kutu","lale","leke","lira","mavi","nota","odun","ocak","ödev","park","renk","saat","sarı","sayı","sıra","soba","soru","süre","tava","tepe","uzak","uzun","yaka","yuva","yurt","zeka","halı","atkı","mont","pati","peri","yedi","altı","ekim","cuma","salı","hala","dayı","amca","gemi","kasa","kilo","kase","pide","gaga","kafa","sera","sene","alet","takı","elek","ekin","ipek","geri","gezi","hata","lise","otel","plan","saha"],"5":["kalem","kitap","silgi","çanta","balık","araba","masal","bahçe","çiçek","ördek","tavuk","deniz","güneş","bulut","kirpi","karga","makas","tahta","çorap","kaşık","tabak","limon","kiraz","armut","balon","bebek","beyaz","bıçak","böcek","börek","ceviz","çilek","çorba","dalga","demir","dilek","dilim","dolap","durak","duvar","ekmek","fırça","hafta","hasta","kanat","kasap","kazak","kemer","keman","kilit","koyun","köpek","köprü","kumaş","kulak","kürek","lamba","melek","meyve","mutlu","müzik","nehir","orman","pamuk","pasta","pazar","pembe","perde","pilav","polis","posta","radyo","resim","roket","sabah","sabun","sakız","salon","saksı","sanat","saray","sayfa","sebze","sepet","sevgi","sıcak","sınav","sinek","simit","sofra","sokak","şapka","şarkı","şehir","şeker","tablo","tarak","tarla","tatil","tatlı","tavan","teker","tepsi","tilki","vapur","yalan","yanak","yarım","yarın","yatak","yazar","yelek","yemek","yeşil","yılan","yüzük","yürek","zaman","cadde","banyo","gitar","davul","motor","taksi","teyze","kuzen","insan","erkek","büyük","küçük","güzel","temiz","siyah","kahve","altın","sekiz","dokuz","horoz","geyik","panda","zebra","kavun","incir","biber","kabak","marul","nohut","köfte","çatal","burun","boyun","karın","dudak","cümle","akşam","bugün","çimen","söyle","dinle","şekil","daire","çizgi","fiyat","asker","pilot","terzi","manav","şoför","mimar","havlu","paten","robot","ceket","kolye","çizme","bilgi","tarih","tohum","nokta","bahar","demet","karne","kenar","elmas","sakal","takım","kalın","kilim","siren","kayık","kural","alkış","serin","sakin","hamur","hayal","çamur","çubuk","çeşit","derin","roman","hazır","korku","çoban","dosya","düzen","görev"],"6":["bardak","bayrak","defter","doktor","elbise","gazete","gözlük","kardeş","kaplan","karpuz","koltuk","makine","maymun","mektup","mevsim","mutfak","otobüs","salata","sandık","sevinç","sinema","şimşek","takvim","tavşan","toprak","yaprak","yastık","yorgan","zeytin","zengin","zürafa","balina","kuyruk","pırasa","rüzgar","balkon","futbol","lastik","mandal","oyuncu","gömlek","terlik","cüzdan","cetvel","harita","kamera","piyano","kamyon","peynir","pirinç","bulgur","lahana","fincan","sürahi","timsah","kartal","baykuş","leylek","boynuz","sincap","ceylan","yarasa","kelime","dakika","saniye","gündüz","temmuz","aralık","market","çiftçi","berber","bakkal","avukat","ressam","sporcu","kaptan","kanepe","lavabo","musluk","demlik","basket","yapboz","boyama","parmak","kirpik","mantar","peçete","sessiz","yorgun","işaret","tırnak","yumruk","kumsal"],"7":["kelebek","makarna","arkadaş","pencere","karınca","papatya","patates","yumurta","yumuşak","uçurtma","okyanus","oyuncak","eldiven","tebeşir","telefon","gezegen","bilezik","şeftali","domates","ıspanak","fasulye","bezelye","tencere","penguen","kanguru","örümcek","solucan","haziran","hastane","hemşire","itfaiye","tamirci","satranç","bilmece","süpürge","tiyatro","gökyüzü","kumbara","çiftlik"]};
+  var PAIRS = [["büyük","küçük","a"],["uzun","kısa","a"],["geniş","dar","a"],["kalın","ince","a"],["ağır","hafif","a"],["hızlı","yavaş","a"],["sıcak","soğuk","a"],["güzel","çirkin","a"],["temiz","kirli","a"],["iyi","kötü","a"],["doğru","yanlış","a"],["açık","kapalı","a"],["tok","aç","a"],["zengin","fakir","a"],["mutlu","üzgün","a"],["güçlü","zayıf","a"],["yeni","eski","a"],["genç","yaşlı","a"],["kolay","zor","a"],["dolu","boş","a"],["ıslak","kuru","a"],["sert","yumuşak","a"],["düz","eğri","a"],["yakın","uzak","a"],["alçak","yüksek","a"],["kalabalık","tenha","a"],["aydınlık","karanlık","a"],["taze","bayat","a"],["olgun","ham","a"],["ucuz","pahalı","a"],["sessiz","gürültülü","a"],["çalışkan","tembel","a"],["cesur","korkak","a"],["cömert","cimri","a"],["dürüst","yalancı","a"],["nazik","kaba","a"],["hasta","sağlıklı","a"],["tehlikeli","güvenli","a"],["haklı","haksız","a"],["gelmek","gitmek","v"],["girmek","çıkmak","v"],["açmak","kapatmak","v"],["almak","vermek","v"],["gülmek","ağlamak","v"],["binmek","inmek","v"],["uyumak","uyanmak","v"],["başlamak","bitirmek","v"],["kazanmak","kaybetmek","v"],["yaklaşmak","uzaklaşmak","v"],["çalışmak","dinlenmek","v"],["tutmak","bırakmak","v"],["itmek","çekmek","v"],["yıkmak","yapmak","v"],["bağlamak","çözmek","v"],["birleştirmek","ayırmak","v"],["toplamak","dağıtmak","v"],["doldurmak","boşaltmak","v"],["unutmak","hatırlamak","v"],["gece","gündüz","n"],["yaz","kış","n"],["dost","düşman","n"],["savaş","barış","n"],["sabah","akşam","n"],["sevgi","nefret","n"],["kadın","erkek","n"],["zafer","yenilgi","n"],["çocuk","yetişkin","n"],["sağ","sol","d"],["ileri","geri","d"],["yukarı","aşağı","d"],["içeri","dışarı","d"],["ön","arka","d"],["alt","üst","d"],["doğu","batı","d"],["kuzey","güney","d"],["var","yok","d"],["evet","hayır","d"],["çok","az","d"],["erken","geç","d"],["önce","sonra","d"],["artı","eksi","d"],["toplama","çıkarma","d"],["ilk","son","d"]];
+  var CONF = [["alt","yukarı"],["üst","aşağı"],["ileri","arka"],["ön","geri"],["evet","yok"],["var","hayır"],["erken","sonra"],["geç","önce"],["ilk","sonra"],["son","önce"],["ilk","geç"],["çok","yok"],["sabah","gece"],["gündüz","akşam"],["gündüz","karanlık"],["güzel","kötü"],["iyi","çirkin"],["yeni","yaşlı"],["eski","genç"],["kuru","taze"],["aç","dolu"],["tok","boş"],["hasta","güçlü"],["sağlıklı","zayıf"],["dürüst","yanlış"],["yalancı","doğru"],["nazik","sert"],["kaba","yumuşak"],["yaklaşmak","gitmek"],["gelmek","uzaklaşmak"],["çıkmak","inmek"],["girmek","inmek"],["mutlu","ağlamak"],["üzgün","gülmek"],["toplama","eksi"],["artı","çıkarma"],["sevgi","düşman"],["nefret","dost"],["savaş","düşman"],["barış","düşman"],["zafer","kaybetmek"],["yenilgi","kazanmak"]];
 
   /* Harf sayısına göre renk: hem seçim düğmelerinde hem cevap gruplarında aynı. */
   var COLORS = { 2: 'violet', 3: 'cyan', 4: 'lime', 5: 'pink', 6: 'yellow', 7: 'orange' };
@@ -327,6 +441,15 @@
       preview: 'TÜRET',
       color: 'pink',
       mount: mountKelimeTuretmece
+    },
+    {
+      id: 'zit-anlam',
+      title: 'Zıt Anlam Yarışı',
+      blurb: 'Kelimenin zıt anlamlısını bul. Süre bitene kadar kaç soru bildiğine bak, istersen arkadaşınla yarış.',
+      tags: ['1-4. sınıf', '1 veya 2 kişilik', 'Süreli'],
+      preview: 'ZIT',
+      color: 'cyan',
+      mount: mountZit
     }
   ];
 
@@ -517,6 +640,265 @@
       destroy: function () {
         stopTimer();
         root.removeEventListener('click', onClick);
+        root.innerHTML = '';
+      }
+    };
+  }
+
+  /* ---------- Oyun: Zıt Anlam Yarışı ---------- */
+  function mountZit(root) {
+    var ITEMS = [], BYCAT = {}, FORBID = {};
+    PAIRS.forEach(function (p, pi) {
+      ITEMS.push({ q: p[0], a: p[1], c: p[2], pi: pi });
+      ITEMS.push({ q: p[1], a: p[0], c: p[2], pi: pi });
+      (BYCAT[p[2]] = BYCAT[p[2]] || []).push(p[0], p[1]);
+    });
+    CONF.forEach(function (c) {
+      (FORBID[c[0]] = FORBID[c[0]] || []).push(c[1]);
+      (FORBID[c[1]] = FORBID[c[1]] || []).push(c[0]);
+    });
+
+    var mode = 1, mins = 1, phase = 'setup';
+    var players = [], endAt = 0, total = 0, tickId = 0, cdId = 0, timeouts = [];
+    var KEYCODES = ['KeyA', 'KeyS', 'KeyD', 'KeyJ', 'KeyK', 'KeyL'];
+
+    function clearAll() {
+      if (tickId) { clearInterval(tickId); tickId = 0; }
+      if (cdId) { clearInterval(cdId); cdId = 0; }
+      timeouts.forEach(clearTimeout);
+      timeouts = [];
+    }
+    function keyLabels(i) { return mode === 1 ? ['1', '2', '3'] : (i === 0 ? ['A', 'S', 'D'] : ['J', 'K', 'L']); }
+
+    function frame(inner, opts) {
+      opts = opts || {};
+      root.innerHTML =
+        '<div class="game">' +
+          (opts.play ? '' : '<a class="back" href="#"><span aria-hidden="true">←</span> Oyunlar</a>' +
+            '<h1 class="game-title">' + (opts.title || 'Zıt Anlam Yarışı') + '</h1>') +
+          inner +
+        '</div>';
+      var f = root.querySelector('[data-focus]');
+      if (f) { try { f.focus({ preventScroll: true }); } catch (e) {} }
+    }
+
+    /* ----- Ayarlar ----- */
+    function choice(action, val, big, small, color, on) {
+      return '<button class="choice c-' + color + '" data-action="' + action + '" data-v="' + val + '" aria-pressed="' + on + '">' +
+        '<span class="big-t">' + big + '</span><small>' + small + '</small></button>';
+    }
+    function renderSetup() {
+      clearAll();
+      phase = 'setup';
+      frame(
+        '<div class="field"><p class="prompt">Kaç kişi oynayacak?</p><div class="seg" style="--cols:2">' +
+          choice('set-mode', 1, '1', 'tek kişilik', 'cyan', mode === 1) +
+          choice('set-mode', 2, '2', 'iki kişilik', 'pink', mode === 2) +
+        '</div></div>' +
+        '<div class="field"><p class="prompt">Süre ne kadar olsun?</p><div class="seg" style="--cols:3">' +
+          choice('set-mins', 1, '1 dk', 'kısa', 'lime', mins === 1) +
+          choice('set-mins', 2, '2 dk', 'orta', 'yellow', mins === 2) +
+          choice('set-mins', 3, '3 dk', 'uzun', 'orange', mins === 3) +
+        '</div></div>' +
+        '<button class="btn primary big c-lime" data-action="go" data-focus>Başla</button>' +
+        '<ol class="how">' +
+          '<li>Ekranda bir kelime çıkar.</li>' +
+          '<li>Altındaki üç seçenekten kelimenin zıt anlamlısına dokun.</li>' +
+          '<li>Süre bitene kadar devam et. Kaç soru bildiysen puanın o olur.</li>' +
+          '<li>İki kişilik oyunda herkes kendi tarafında oynar. Klavyede sol taraf A S D, sağ taraf J K L tuşlarıdır.</li>' +
+        '</ol>'
+      );
+    }
+    function syncSetup() {
+      Array.prototype.forEach.call(root.querySelectorAll('[data-action="set-mode"]'), function (b) {
+        b.setAttribute('aria-pressed', String(parseInt(b.getAttribute('data-v'), 10) === mode));
+      });
+      Array.prototype.forEach.call(root.querySelectorAll('[data-action="set-mins"]'), function (b) {
+        b.setAttribute('aria-pressed', String(parseInt(b.getAttribute('data-v'), 10) === mins));
+      });
+    }
+
+    /* ----- Sorular ----- */
+    function nextItem(p) {
+      if (!p.bag.length) p.bag = shuffled(ITEMS);
+      var idx = p.bag.length - 1;
+      if (p.bag[idx].pi === p.last) {
+        for (var k = p.bag.length - 2; k >= 0; k--) { if (p.bag[k].pi !== p.last) { idx = k; break; } }
+      }
+      var it = p.bag.splice(idx, 1)[0];
+      p.last = it.pi;
+      return it;
+    }
+    function makeQuestion(p) {
+      var it = nextItem(p);
+      var bad = FORBID[it.q] || [];
+      var pool = BYCAT[it.c].filter(function (w) { return w !== it.q && w !== it.a && bad.indexOf(w) < 0; });
+      var wrong = shuffled(pool).slice(0, 2);
+      return { q: it.q, a: it.a, pi: it.pi, opts: shuffled([it.a].concat(wrong)) };
+    }
+    function panelEl(i) { return root.querySelector('section[data-p="' + i + '"]'); }
+    function fillQuestion(i) {
+      var p = players[i];
+      p.cur = makeQuestion(p);
+      p.locked = false;
+      var panel = panelEl(i);
+      if (!panel) return;
+      var labels = keyLabels(i);
+      panel.querySelector('.word').textContent = p.cur.q;
+      panel.querySelector('.opts').innerHTML = p.cur.opts.map(function (w, k) {
+        return '<button class="opt" data-p="' + i + '" data-o="' + k + '">' +
+          '<span class="key" aria-hidden="true">' + labels[k] + '</span><span>' + w + '</span></button>';
+      }).join('');
+    }
+
+    function answer(i, k) {
+      if (phase !== 'play') return;
+      var p = players[i];
+      if (!p || p.locked || !p.cur) return;
+      p.locked = true;
+      var ok = p.cur.opts[k] === p.cur.a;
+      var btns = panelEl(i).querySelectorAll('.opt');
+      btns[k].classList.add(ok ? 'ok' : 'no');
+      if (ok) {
+        p.score++;
+      } else {
+        p.wrong++;
+        btns[p.cur.opts.indexOf(p.cur.a)].classList.add('show');
+        if (!p.missedIds[p.cur.q]) { p.missedIds[p.cur.q] = true; p.missed.push({ q: p.cur.q, a: p.cur.a }); }
+      }
+      panelEl(i).querySelector('.pl-score b').textContent = p.score;
+      timeouts.push(setTimeout(function () { if (phase === 'play') fillQuestion(i); }, ok ? 350 : 800));
+    }
+
+    /* ----- Geri sayım ve oyun ----- */
+    function startRound() {
+      clearAll();
+      phase = 'count';
+      var n = 3;
+      frame('<p class="prompt">Hazır ol!</p><div class="count-big" id="zc">3</div>', { play: true });
+      cdId = setInterval(function () {
+        n--;
+        if (n > 0) {
+          var el = root.querySelector('#zc');
+          if (el) { el.textContent = n; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
+        } else {
+          clearInterval(cdId); cdId = 0;
+          begin();
+        }
+      }, 800);
+    }
+    function begin() {
+      players = [];
+      for (var i = 0; i < mode; i++) {
+        players.push({ score: 0, wrong: 0, bag: [], last: -1, cur: null, locked: false, missed: [], missedIds: {} });
+      }
+      total = mins * 60000;
+      var panels = players.map(function (p, i) {
+        var color = i === 0 ? 'cyan' : 'pink';
+        return '<section class="pl c-' + color + '" data-p="' + i + '">' +
+          '<div class="pl-head"><span class="pl-name">' + (mode === 1 ? 'Oyuncu' : 'Oyuncu ' + (i + 1)) + '</span>' +
+          '<span class="pl-score">Doğru <b>0</b></span></div>' +
+          '<div class="word-card"><span class="word-hint">Zıt anlamlısı hangisi?</span><span class="word"></span></div>' +
+          '<div class="opts"></div></section>';
+      }).join('');
+      frame(
+        '<div class="hud"><div class="timer" id="zt-wrap" role="timer"><span class="timer-label">Kalan süre</span>' +
+        '<span class="timer-value" id="zt">' + fmt(total) + '</span></div><div class="bar"><i id="zbar"></i></div></div>' +
+        '<div class="arena" data-np="' + mode + '">' + panels + '</div>',
+        { play: true }
+      );
+      for (var j = 0; j < mode; j++) fillQuestion(j);
+      phase = 'play';
+      endAt = performance.now() + total;
+      tickId = setInterval(tick, 200);
+      tick();
+    }
+    function tick() {
+      var left = endAt - performance.now();
+      if (left <= 0) { finish(); return; }
+      var t = root.querySelector('#zt'), bar = root.querySelector('#zbar'), wrap = root.querySelector('#zt-wrap');
+      if (t) t.textContent = fmt(Math.ceil(left / 1000) * 1000);
+      if (bar) bar.style.width = (left / total * 100) + '%';
+      if (wrap) wrap.classList.toggle('low', left <= 10000);
+    }
+    function finish() {
+      clearAll();
+      phase = 'done';
+      renderDone();
+    }
+
+    /* ----- Sonuç ----- */
+    function renderDone() {
+      var win = -1;
+      if (mode === 2) {
+        if (players[0].score > players[1].score) win = 0;
+        else if (players[1].score > players[0].score) win = 1;
+      }
+      var cards = players.map(function (p, i) {
+        var color = i === 0 ? 'cyan' : 'pink';
+        var name = mode === 1 ? 'Senin sonucun' : 'Oyuncu ' + (i + 1);
+        var miss = p.missed.slice(0, 8).map(function (m, j) {
+          return '<span class="chip" style="--i:' + j + '">' + m.q + ' ↔ ' + m.a + '</span>';
+        }).join('');
+        return '<section class="res c-' + color + (win === i ? ' win' : '') + '">' +
+          (win === i ? '<span class="badge">Kazanan</span>' : '') +
+          '<h2>' + name + '</h2>' +
+          '<div class="score-big">' + p.score + '</div>' +
+          '<p class="count">bildiğin soru · ' + p.wrong + ' yanlış</p>' +
+          '<div class="miss">' + (p.missed.length
+            ? '<h3>Tekrar bak</h3><div class="chips">' + miss + '</div>'
+            : '<p class="note">Hiç yanlışın yok, harikasın!</p>') + '</div>' +
+          '</section>';
+      }).join('');
+      var verdict = mode === 2
+        ? '<p class="verdict">' + (win < 0 ? 'Berabere!' : 'Kazanan: Oyuncu ' + (win + 1)) + '</p>'
+        : '';
+      frame(
+        verdict +
+        '<div class="res-grid">' + cards + '</div>' +
+        '<div class="actions">' +
+          '<button class="btn primary c-lime" data-action="go" data-focus>Tekrar oyna</button>' +
+          '<button class="btn c-violet" data-action="settings">Ayarları değiştir</button>' +
+        '</div>',
+        { title: 'Süre bitti!' }
+      );
+    }
+
+    /* ----- Girdi ----- */
+    function onClick(e) {
+      var o = e.target.closest('.opt');
+      if (o && root.contains(o)) { answer(parseInt(o.getAttribute('data-p'), 10), parseInt(o.getAttribute('data-o'), 10)); return; }
+      var b = e.target.closest('[data-action]');
+      if (!b || !root.contains(b)) return;
+      var a = b.getAttribute('data-action');
+      if (a === 'set-mode') { mode = parseInt(b.getAttribute('data-v'), 10); syncSetup(); }
+      else if (a === 'set-mins') { mins = parseInt(b.getAttribute('data-v'), 10); syncSetup(); }
+      else if (a === 'go') { startRound(); }
+      else if (a === 'settings') { renderSetup(); }
+    }
+    function onKey(e) {
+      if (phase !== 'play' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      var c = e.code, i = -1, k = -1, d;
+      if (mode === 1) {
+        d = /^(?:Digit|Numpad)([1-3])$/.exec(c);
+        if (d) { i = 0; k = parseInt(d[1], 10) - 1; }
+      }
+      var pos = KEYCODES.indexOf(c);
+      if (i < 0 && pos >= 0) { i = mode === 1 ? 0 : Math.floor(pos / 3); k = pos % 3; }
+      if (i < 0 || i >= players.length) return;
+      e.preventDefault();
+      answer(i, k);
+    }
+
+    root.addEventListener('click', onClick);
+    document.addEventListener('keydown', onKey);
+    renderSetup();
+
+    return {
+      destroy: function () {
+        clearAll();
+        root.removeEventListener('click', onClick);
+        document.removeEventListener('keydown', onKey);
         root.innerHTML = '';
       }
     };
